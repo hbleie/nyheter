@@ -58,3 +58,6 @@ is no schedule to maintain.
   picker steps from 3 days back to 10 days ahead (`/sport.json?day=YYYY-MM-DD`); each day is
   fetched once and cached until the next 06:00 (in memory and on Vercel's CDN).
   **Høydepunkter** shows what is on Viaplay (including V sport), TV 2, NRK, HBO Max or VG.
+  More buttons filter on linear TV channels (**TV**, from tvkampen's `is_streaming: false`),
+  on sport (**Vintersport**, **Fotball**) or on one provider (**TV 2**, **Viaplay**, **NRK**,
+  **HBO**, **VG**).

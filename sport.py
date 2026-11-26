@@ -76,7 +76,9 @@ def parse_start(text):
 
 
 def to_fixture(raw):
-    channels = [c["name"] for c in raw.get("channels") or [] if c.get("name")]
+    # is_streaming is false for linear TV channels (V sport, TV 2 Sport, Eurosport …)
+    channels = [{"name": c["name"], "tv": c.get("is_streaming") is False}
+                for c in raw.get("channels") or [] if c.get("name")]
     home, away = raw.get("home_team"), raw.get("visiting_team")
     score = None
     if raw.get("home_team_score") is not None and raw.get("visiting_team_score") is not None:
@@ -91,7 +93,7 @@ def to_fixture(raw):
         "status": raw.get("status"),
         "score": score,
         "channels": channels,
-        "highlight": any(HIGHLIGHT_CHANNELS.search(c) for c in channels),
+        "highlight": any(HIGHLIGHT_CHANNELS.search(c["name"]) for c in channels),
         "url": FIXTURE_URL.format(slug=raw.get("fixture_slug"), id=raw.get("fixture_id")),
     }
 

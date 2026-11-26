@@ -368,6 +368,28 @@
   // sport.json comes from sport.py: tvkampen fetched once per sport day (06:00–06:00)
   const SPORT_URL = "sport.json";
   const LIVE_HOURS = 3;
+
+  // Buttons on the sport tab; the key is also the hash, e.g. #sport/fotball
+  const onChannel = (re) => (f) => f.channels.some((c) => re.test(c.name));
+  const ofSport = (name) => (f) => f.sport === name;
+  const SPORT_FILTERS = [
+    { key: "highlights", label: "Høydepunkter", test: (f) => f.highlight },
+    { key: "alle", label: "Alle", test: () => true },
+    { key: "tv", label: "TV", test: (f) => f.channels.some((c) => c.tv), marks: (c) => c.tv },
+    { key: "vintersport", label: "Vintersport", test: ofSport("Vintersport") },
+    { key: "fotball", label: "Fotball", test: ofSport("Fotball") },
+    { key: "tv2", label: "TV 2", channel: /\btv ?2\b/i },
+    { key: "viaplay", label: "Viaplay", channel: /viaplay|^v sport/i },
+    { key: "nrk", label: "NRK", channel: /\bnrk/i },
+    { key: "hbo", label: "HBO", channel: /\bhbo/i },
+    { key: "vg", label: "VG", channel: /\bvg\b/i },
+  ];
+  for (const f of SPORT_FILTERS) {
+    if (f.channel) {
+      f.test ??= onChannel(f.channel);
+      f.marks ??= (c) => f.channel.test(c.name);
+    }
+  }
   const PAGE_SIZE = 30;
   const NEW_CHECK_INTERVAL = 60_000;
 
@@ -383,7 +405,7 @@
   const hash = decodeURIComponent(location.hash.slice(1));
   const hashParts = hash.split("/");
   let view = hashParts[0] === "sport" ? "sport" : "news";
-  let sportFilter = view === "sport" && hashParts.includes("alle") ? "all" : "highlights";
+  let sportFilter = (view === "sport" && hashParts.find((p) => SPORT_FILTERS.some((f) => f.key === p))) || "highlights";
   let sportDay = view === "sport" ? hashParts.find((p) => /^\d{4}-\d{2}-\d{2}$/.test(p)) || null : null;
   let sport = null;
   let showEarlier = false;
@@ -476,7 +498,7 @@
 
   function setHash() {
     const h = view === "sport"
-      ? ["sport", sportFilter === "all" && "alle", sportDay !== sportToday && sportDay].filter(Boolean).join("/")
+      ? ["sport", sportFilter !== "highlights" && sportFilter, sportDay !== sportToday && sportDay].filter(Boolean).join("/")
       : source;
     history.replaceState(null, "", h ? `#${encodeURIComponent(h).replaceAll("%2F", "/")}` : location.pathname);
   }
@@ -523,6 +545,9 @@
       return btn;
     });
     sourcesEl.replaceChildren(...buttons);
+    // Keep the selected button in view when the row scrolls (narrow screens)
+    const selected = buttons.find((b) => b.getAttribute("aria-pressed") === "true");
+    if (selected) sourcesEl.scrollLeft = selected.offsetLeft - sourcesEl.offsetLeft - 16;
   }
 
   // ---- Sport ----
@@ -548,8 +573,10 @@
       el("h2", { textContent: f.score ? `${f.title}  ${f.score}` : f.title }),
       el("div", { className: "meta", textContent: meta }),
     ]);
-    const channels = el("div", { className: "channels" }, f.channels.map((name) =>
-      el("span", { className: `channel${HIGHLIGHT_CHANNEL.test(name) ? " hl" : ""}`, textContent: name })));
+    // Mark the channels the current filter picked on, or else the highlight channels
+    const mark = currentFilter().marks || ((c) => HIGHLIGHT_CHANNEL.test(c.name));
+    const channels = el("div", { className: "channels" }, f.channels.map((c) =>
+      el("span", { className: `channel${mark(c) ? " hl" : ""}`, textContent: c.name, title: c.tv ? "TV-kanal" : "Strømming" })));
 
     const row = el("a", { className: "fixture", href: f.url, target: "_blank", rel: "noopener" }, [when, text, channels]);
     if (finished) row.classList.add("done");
@@ -557,11 +584,12 @@
   }
   // Same rule as sport.py, to mark which channels made a fixture a highlight
   const HIGHLIGHT_CHANNEL = /viaplay|^v sport|\btv ?2\b|\bnrk|\bhbo|\bvg\b/i;
+  const currentFilter = () => SPORT_FILTERS.find((f) => f.key === sportFilter) || SPORT_FILTERS[0];
 
   function renderSport() {
     if (!sport || sport.day !== (sportDay || sportToday)) return;
     const now = Date.now();
-    const list = sport.fixtures.filter((f) => sportFilter === "all" || f.highlight);
+    const list = sport.fixtures.filter(currentFilter().test);
     // Today starts at what is live or upcoming; "Vis tidligere" adds what has
     // already finished since the sport day began at 06:00
     const earlier = sport.day === sportToday ? list.filter((f) => isFinished(f, now)).length : 0;
@@ -583,12 +611,12 @@
     sportEl.replaceChildren(...rows);
     sportEl.hidden = false;
     statusEl.textContent = list.length
-      ? `${list.length} ${sportFilter === "all" ? "sendinger" : "høydepunkter"} · kilde: tvkampen.com`
+      ? `${list.length} ${sportFilter === "highlights" ? "høydepunkter" : "sendinger"} · kilde: tvkampen.com`
       : "Ingen sendinger funnet.";
   }
 
   function renderSportChips() {
-    chips([["highlights", "Høydepunkter"], ["all", "Alle"]], (v) => v === sportFilter, (v) => {
+    chips(SPORT_FILTERS.map((f) => [f.key, f.label]), (v) => v === sportFilter, (v) => {
       sportFilter = v;
       setHash();
       renderSport();
@@ -661,6 +689,8 @@
       return;
     }
     if (request !== sportRequest) return; // another day was picked meanwhile
+    // Responses cached before channels became {name, tv} hold plain names
+    for (const f of next.fixtures) f.channels = f.channels.map((c) => (typeof c === "string" ? { name: c, tv: false } : c));
     sport = next;
     const todayChanged = sportToday !== next.today;
     sportToday = next.today;
