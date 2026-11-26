@@ -373,9 +373,9 @@
   const onChannel = (re) => (f) => f.channels.some((c) => re.test(c.name));
   const ofSport = (name) => (f) => f.sport === name;
   const SPORT_FILTERS = [
-    { key: "highlights", label: "Høydepunkter", test: (f) => f.highlight },
-    { key: "alle", label: "Alle", test: () => true },
     { key: "tv", label: "TV", test: (f) => f.channels.some((c) => c.tv), marks: (c) => c.tv },
+    { key: "stromming", label: "Strømming", test: (f) => f.highlight },
+    { key: "alle", label: "Alle", test: () => true },
     { key: "vintersport", label: "Vintersport", test: ofSport("Vintersport") },
     { key: "fotball", label: "Fotball", test: ofSport("Fotball") },
     { key: "tv2", label: "TV 2", channel: /\btv ?2\b/i },
@@ -405,7 +405,8 @@
   const hash = decodeURIComponent(location.hash.slice(1));
   const hashParts = hash.split("/");
   let view = hashParts[0] === "sport" ? "sport" : "news";
-  let sportFilter = (view === "sport" && hashParts.find((p) => SPORT_FILTERS.some((f) => f.key === p))) || "highlights";
+  // TV is the default and has no hash of its own
+  let sportFilter = (view === "sport" && hashParts.find((p) => SPORT_FILTERS.some((f) => f.key === p))) || "tv";
   let sportDay = view === "sport" ? hashParts.find((p) => /^\d{4}-\d{2}-\d{2}$/.test(p)) || null : null;
   let sport = null;
   let showEarlier = false;
@@ -498,7 +499,7 @@
 
   function setHash() {
     const h = view === "sport"
-      ? ["sport", sportFilter !== "highlights" && sportFilter, sportDay !== sportToday && sportDay].filter(Boolean).join("/")
+      ? ["sport", sportFilter !== "tv" && sportFilter, sportDay !== sportToday && sportDay].filter(Boolean).join("/")
       : source;
     history.replaceState(null, "", h ? `#${encodeURIComponent(h).replaceAll("%2F", "/")}` : location.pathname);
   }
@@ -611,7 +612,7 @@
     sportEl.replaceChildren(...rows);
     sportEl.hidden = false;
     statusEl.textContent = list.length
-      ? `${list.length} ${sportFilter === "highlights" ? "høydepunkter" : "sendinger"} · kilde: tvkampen.com`
+      ? `${list.length} sendinger · kilde: tvkampen.com`
       : "Ingen sendinger funnet.";
   }
 

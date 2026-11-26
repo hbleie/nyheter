@@ -48,9 +48,9 @@ Oslo time, so tonight's late games belong to today.
 
   | Button | Shows |
   |---|---|
-  | Høydepunkter (default) | Events on Viaplay (including the V sport channels), TV 2, NRK, HBO Max or VG |
+  | TV (default) | Events on a linear TV channel (V sport, TV 2 Sport, Eurosport, SVT …), not only streaming |
+  | Strømming | Events on Viaplay (including the V sport channels), TV 2, NRK, HBO Max or VG |
   | Alle | Every event |
-  | TV | Events on a linear TV channel (V sport, TV 2 Sport, Eurosport, SVT …), not only streaming |
   | Vintersport, Fotball | Events in that sport |
   | TV 2, Viaplay, NRK, HBO, VG | Events on that provider; its channels are marked |
 
@@ -83,7 +83,7 @@ page, so there is no schedule to maintain.
 - `sport.py` fetches one sport day from tvkampen's
   `api/fixtures/bydate?day=…&dayBreakHour=6&tz=Europe/Oslo` and trims each event to what the
   page needs. Each channel carries a `tv` flag (tvkampen's `is_streaming: false`), and each
-  event a `highlight` flag for the Høydepunkter providers.
+  event a `highlight` flag for the Strømming providers.
 - `/sport.json?day=YYYY-MM-DD` returns one day (today if left out; days outside 3 back to
   10 ahead give 400). Locally `server.py` serves it; on Vercel it is `api/sport.py`. Each day
   is fetched once and kept until the next 06:00, in memory and on Vercel's CDN, so tvkampen is
