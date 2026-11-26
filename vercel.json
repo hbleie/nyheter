@@ -6,12 +6,20 @@
     "api/articles.py": {
       "includeFiles": "{feeds.py,feeds.txt}",
       "maxDuration": 30
+    },
+    "api/sport.py": {
+      "includeFiles": "sport.py",
+      "maxDuration": 30
     }
   },
   "rewrites": [
     {
       "source": "/articles.json",
       "destination": "/api/articles"
+    },
+    {
+      "source": "/sport.json",
+      "destination": "/api/sport"
     }
   ]
 }

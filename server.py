@@ -10,9 +10,10 @@ import json
 import os
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from feeds import get_articles
+from sport import get_sport, parse_day, sport_day
 
 PUBLIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
 CONTENT_TYPES = {
@@ -31,6 +32,13 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/articles.json":
             body = json.dumps(get_articles(), ensure_ascii=False).encode()
+            self.send(200, "application/json; charset=utf-8", body)
+        elif path == "/sport.json":
+            day = parse_day(parse_qs(urlparse(self.path).query).get("day", [None])[0], sport_day())
+            if day is None:
+                self.send(400, "text/plain", b"Invalid day")
+                return
+            body = json.dumps(get_sport(day), ensure_ascii=False).encode()
             self.send(200, "application/json; charset=utf-8", body)
         elif not self.send_public(path.lstrip("/") or "index.html"):
             self.send(404, "text/plain", b"Not found")

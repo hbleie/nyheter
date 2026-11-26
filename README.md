@@ -53,3 +53,8 @@ is no schedule to maintain.
 - `public/index.html` is the page. It loads `articles.json`, filters by source and renders
   30 articles at a time as you scroll, and checks for new stories every minute (shown as a
   "nye saker" button rather than reshuffling the page under you).
+- **Sport i dag** (`#sport`) lists today's TV sport from tvkampen.com, via `/sport.json`
+  (`sport.py`, on Vercel `api/sport.py`). A sport day runs 06:00–06:00 Oslo time. A day
+  picker steps from 3 days back to 10 days ahead (`/sport.json?day=YYYY-MM-DD`); each day is
+  fetched once and cached until the next 06:00 (in memory and on Vercel's CDN).
+  **Høydepunkter** shows what is on Viaplay (including V sport), TV 2, NRK, HBO Max or VG.

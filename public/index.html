@@ -47,7 +47,7 @@
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
-  .bar, .sources, main, footer {
+  .bar, .days, .sources, main, footer {
     max-width: 1280px;
     margin: 0 auto;
     padding: 0 16px;
@@ -76,6 +76,25 @@
     vertical-align: 2px;
   }
   .date { color: var(--muted); font-size: 14px; }
+
+  .tabs { display: flex; gap: 4px; margin-left: auto; align-self: center; }
+  .tabs button {
+    padding: 6px 12px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--muted);
+    font: 600 14px/1.2 inherit;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .tabs button { white-space: nowrap; }
+  .tabs button:hover { color: var(--text); }
+  @media (max-width: 560px) {
+    .bar { flex-wrap: wrap; row-gap: 6px; }
+    .tabs { order: -1; width: 100%; margin: -6px 0 4px -12px; }
+  }
+  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
   .date::first-letter { text-transform: uppercase; }
 
   .sources {
@@ -175,6 +194,104 @@
     .lead p { font-size: 17px; }
   }
 
+  .days {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    padding-bottom: 10px;
+  }
+  .days[hidden] { display: none; }
+  .day-list {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+  .day-list::-webkit-scrollbar { display: none; }
+  .days button {
+    flex: none;
+    min-width: 54px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    font: 500 12px/1.25 inherit;
+    font-family: inherit;
+    text-align: center;
+    cursor: pointer;
+  }
+  .days button b { display: block; color: var(--text); font-size: 15px; }
+  .days button:hover:not(:disabled) { border-color: var(--accent); }
+  .days button:disabled { opacity: 0.35; cursor: default; }
+  .days button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a1a1a; }
+  .days button[aria-pressed="true"] b { color: #1a1a1a; }
+  .days .step { min-width: 36px; font-size: 18px; }
+
+  #sport {
+    max-width: 880px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  #sport:empty, #sport[hidden], #grid[hidden] { display: none; }
+  .fixture {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 4px 14px;
+    align-items: center;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    color: inherit;
+    text-decoration: none;
+  }
+  .fixture:first-child { border-top: 0; }
+  .earlier {
+    display: block;
+    width: 100%;
+    padding: 10px 16px;
+    border: 0;
+    background: none;
+    color: var(--accent-text);
+    font: 600 14px/1.2 inherit;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .earlier:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .fixture:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .fixture:hover h2 { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .fixture:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .fixture.done { opacity: 0.55; }
+  .kickoff { font: 700 15px/1.2 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .live {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #d6242a;
+    color: #fff;
+    font: 700 11px/1.3 system-ui, sans-serif;
+    letter-spacing: 0.06em;
+  }
+  .fixture h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 700; }
+  .fixture .meta { margin: 2px 0 0; }
+  .channels { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  .channel {
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .channel.hl { border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  @media (max-width: 560px) {
+    .fixture { grid-template-columns: 48px 1fr; }
+    .channels { grid-column: 2; justify-content: flex-start; }
+  }
+
   #new {
     position: fixed;
     top: 108px;
@@ -218,7 +335,16 @@
   <div class="bar">
     <h1 class="logo">NYHETER</h1>
     <span class="date" id="date"></span>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Visning">
+      <button type="button" role="tab" data-view="news">Nyheter</button>
+      <button type="button" role="tab" data-view="sport">Sport i dag</button>
+    </nav>
   </div>
+  <nav class="days" id="days" aria-label="Dag" hidden>
+    <button type="button" class="step" id="day-prev" aria-label="Forrige dag">‹</button>
+    <div class="day-list" id="day-list"></div>
+    <button type="button" class="step" id="day-next" aria-label="Neste dag">›</button>
+  </nav>
   <nav class="sources" id="sources" aria-label="Kilder"></nav>
 </header>
 
@@ -226,6 +352,7 @@
 
 <main>
   <div id="grid"></div>
+  <div id="sport" hidden></div>
 </main>
 
 <footer>
@@ -238,6 +365,9 @@
   // articles.json comes from feeds.py: served by server.py locally and by
   // api/articles.py on Vercel, both fetching the feeds at most once a minute
   const DATA_URL = "articles.json";
+  // sport.json comes from sport.py: tvkampen fetched once per sport day (06:00–06:00)
+  const SPORT_URL = "sport.json";
+  const LIVE_HOURS = 3;
   const PAGE_SIZE = 30;
   const NEW_CHECK_INTERVAL = 60_000;
 
@@ -246,8 +376,20 @@
   const moreBtn = document.getElementById("more");
   const newBtn = document.getElementById("new");
   const sentinel = document.getElementById("sentinel");
+  const sportEl = document.getElementById("sport");
+  const sourcesEl = document.getElementById("sources");
 
-  let source = decodeURIComponent(location.hash.slice(1)) || null;
+  // #sport[/alle][/YYYY-MM-DD] shows the sport tab; any other hash is a news source
+  const hash = decodeURIComponent(location.hash.slice(1));
+  const hashParts = hash.split("/");
+  let view = hashParts[0] === "sport" ? "sport" : "news";
+  let sportFilter = view === "sport" && hashParts.includes("alle") ? "all" : "highlights";
+  let sportDay = view === "sport" ? hashParts.find((p) => /^\d{4}-\d{2}-\d{2}$/.test(p)) || null : null;
+  let sport = null;
+  let showEarlier = false;
+  let sportToday = null;
+  let sportRange = { back: 3, ahead: 10 };
+  let source = view === "news" ? hash || null : null;
   let data = { articles: [], updated: 0 };
   let pending = null;
   let list = [];
@@ -332,6 +474,13 @@
     if (!done && nearBottom()) loadMore();
   }
 
+  function setHash() {
+    const h = view === "sport"
+      ? ["sport", sportFilter === "all" && "alle", sportDay !== sportToday && sportDay].filter(Boolean).join("/")
+      : source;
+    history.replaceState(null, "", h ? `#${encodeURIComponent(h).replaceAll("%2F", "/")}` : location.pathname);
+  }
+
   function reset() {
     list = data.articles.filter((a) => !source || a.source === source);
     shown = 0;
@@ -344,8 +493,9 @@
     data = next;
     pending = null;
     newBtn.hidden = true;
-    renderSources();
     updateDate();
+    if (view !== "news") return;
+    renderSources();
     reset();
   }
 
@@ -356,29 +506,208 @@
       if (count === 0) return;
       pending = next;
       newBtn.textContent = `↑ ${count} ${count === 1 ? "ny sak" : "nye saker"}`;
-      newBtn.hidden = false;
+      newBtn.hidden = view !== "news";
     } catch {
       // Keep the current view; try again on the next tick
     }
   }
 
-  function renderSources() {
-    const sources = [...new Set(data.articles.map((a) => a.source))].sort();
-    const buttons = [null, ...sources].map((name) => {
-      const btn = el("button", {
-        type: "button",
-        textContent: name ? shortName(name) : "Alle",
-      });
-      btn.setAttribute("aria-pressed", String(name === source));
+  function chips(items, isPressed, onPick) {
+    const buttons = items.map(([value, label]) => {
+      const btn = el("button", { type: "button", textContent: label });
+      btn.setAttribute("aria-pressed", String(isPressed(value)));
       btn.addEventListener("click", () => {
-        source = name;
-        history.replaceState(null, "", name ? `#${encodeURIComponent(name)}` : location.pathname);
         for (const b of buttons) b.setAttribute("aria-pressed", String(b === btn));
-        reset();
+        onPick(value);
       });
       return btn;
     });
-    document.getElementById("sources").replaceChildren(...buttons);
+    sourcesEl.replaceChildren(...buttons);
+  }
+
+  // ---- Sport ----
+
+  async function fetchSport(day) {
+    const res = await fetch(day ? `${SPORT_URL}?day=${day}` : SPORT_URL, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  const isFinished = (f, now) => f.status === "finished" || now > f.start * 1000 + LIVE_HOURS * 3600_000;
+
+  function fixtureRow(f, now) {
+    const start = f.start * 1000;
+    const finished = isFinished(f, now);
+    const live = !finished && now >= start;
+    const when = el("div", { className: "kickoff" });
+    if (live) when.append(el("span", { className: "live", textContent: "LIVE" }));
+    else when.append(el("time", { dateTime: new Date(start).toISOString(), textContent: clock(new Date(start)) }));
+
+    const meta = [f.sport, f.league, f.info].filter(Boolean).join(" · ");
+    const text = el("div", {}, [
+      el("h2", { textContent: f.score ? `${f.title}  ${f.score}` : f.title }),
+      el("div", { className: "meta", textContent: meta }),
+    ]);
+    const channels = el("div", { className: "channels" }, f.channels.map((name) =>
+      el("span", { className: `channel${HIGHLIGHT_CHANNEL.test(name) ? " hl" : ""}`, textContent: name })));
+
+    const row = el("a", { className: "fixture", href: f.url, target: "_blank", rel: "noopener" }, [when, text, channels]);
+    if (finished) row.classList.add("done");
+    return row;
+  }
+  // Same rule as sport.py, to mark which channels made a fixture a highlight
+  const HIGHLIGHT_CHANNEL = /viaplay|^v sport|\btv ?2\b|\bnrk|\bhbo|\bvg\b/i;
+
+  function renderSport() {
+    if (!sport || sport.day !== (sportDay || sportToday)) return;
+    const now = Date.now();
+    const list = sport.fixtures.filter((f) => sportFilter === "all" || f.highlight);
+    // Today starts at what is live or upcoming; "Vis tidligere" adds what has
+    // already finished since the sport day began at 06:00
+    const earlier = sport.day === sportToday ? list.filter((f) => isFinished(f, now)).length : 0;
+    const shown = earlier && !showEarlier ? list.filter((f) => !isFinished(f, now)) : list;
+    const rows = shown.map((f) => fixtureRow(f, now));
+    if (earlier) {
+      const btn = el("button", {
+        type: "button",
+        className: "earlier",
+        textContent: showEarlier ? "Skjul tidligere" : `Vis tidligere (${earlier})`,
+      });
+      btn.setAttribute("aria-expanded", String(showEarlier));
+      btn.addEventListener("click", () => {
+        showEarlier = !showEarlier;
+        renderSport();
+      });
+      rows.unshift(btn);
+    }
+    sportEl.replaceChildren(...rows);
+    sportEl.hidden = false;
+    statusEl.textContent = list.length
+      ? `${list.length} ${sportFilter === "all" ? "sendinger" : "høydepunkter"} · kilde: tvkampen.com`
+      : "Ingen sendinger funnet.";
+  }
+
+  function renderSportChips() {
+    chips([["highlights", "Høydepunkter"], ["all", "Alle"]], (v) => v === sportFilter, (v) => {
+      sportFilter = v;
+      setHash();
+      renderSport();
+    });
+  }
+
+  // ISO dates as local calendar days, so adding days never trips over DST
+  const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const parseDay = (iso) => new Date(...iso.split("-").map((n, i) => Number(n) - (i === 1 ? 1 : 0)));
+  function addDays(iso, n) {
+    const d = parseDay(iso);
+    d.setDate(d.getDate() + n);
+    return isoDay(d);
+  }
+
+  function dayOffsets() {
+    return Array.from({ length: sportRange.back + sportRange.ahead + 1 }, (_, i) => i - sportRange.back);
+  }
+
+  function renderDays() {
+    const daysEl = document.getElementById("days");
+    daysEl.hidden = view !== "sport" || !sportToday;
+    if (daysEl.hidden) return;
+    const selected = sportDay || sportToday;
+    const names = { "-1": "I går", 0: "I dag", 1: "I morgen" };
+    const buttons = dayOffsets().map((offset) => {
+      const iso = addDays(sportToday, offset);
+      const d = parseDay(iso);
+      const label = names[offset] || d.toLocaleDateString("nb-NO", { weekday: "short" }).replace(".", "");
+      const btn = el("button", { type: "button", title: d.toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" }) },
+        [label, el("b", { textContent: `${d.getDate()}.` })]);
+      btn.setAttribute("aria-pressed", String(iso === selected));
+      btn.addEventListener("click", () => selectDay(iso));
+      return btn;
+    });
+    const list = document.getElementById("day-list");
+    list.replaceChildren(...buttons);
+    const offset = Math.round((parseDay(selected) - parseDay(sportToday)) / 86400_000);
+    document.getElementById("day-prev").disabled = offset <= -sportRange.back;
+    document.getElementById("day-next").disabled = offset >= sportRange.ahead;
+    const current = buttons[offset + sportRange.back];
+    if (current) list.scrollLeft = current.offsetLeft - list.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  }
+
+  function selectDay(iso) {
+    sportDay = iso === sportToday ? null : iso;
+    setHash();
+    renderDays();
+    statusEl.textContent = "Laster …";
+    sportEl.replaceChildren();
+    loadSport();
+  }
+
+  function stepDay(n) {
+    if (sportToday) selectDay(addDays(sportDay || sportToday, n));
+  }
+
+  let sportRequest = 0;
+  async function loadSport() {
+    const request = ++sportRequest;
+    const day = sportDay;
+    let next;
+    try {
+      next = await fetchSport(day);
+    } catch {
+      if (request === sportRequest && (!sport || sport.day !== day)) {
+        sportEl.replaceChildren();
+        statusEl.textContent = "Kunne ikke hente sport for denne dagen.";
+      }
+      return;
+    }
+    if (request !== sportRequest) return; // another day was picked meanwhile
+    sport = next;
+    const todayChanged = sportToday !== next.today;
+    sportToday = next.today;
+    sportRange = { back: next.daysBack ?? sportRange.back, ahead: next.daysAhead ?? sportRange.ahead };
+    if (sportDay === sportToday) sportDay = null;
+    if (view !== "sport") return;
+    if (todayChanged) {
+      renderDays();
+      setHash();
+    }
+    renderSport();
+  }
+
+  // ---- Tabs ----
+
+  function showView(next) {
+    view = next;
+    for (const tab of document.querySelectorAll("#tabs button")) {
+      tab.setAttribute("aria-selected", String(tab.dataset.view === view));
+    }
+    grid.hidden = view !== "news";
+    sportEl.hidden = view !== "sport";
+    newBtn.hidden = view !== "news" || !pending;
+    moreBtn.hidden = true;
+    setHash();
+    scrollTo({ top: 0 });
+    renderDays();
+    if (view === "sport") {
+      renderSportChips();
+      if (sport) renderSport();
+      else {
+        statusEl.textContent = "Laster …";
+        loadSport();
+      }
+    } else {
+      renderSources();
+      if (data.updated) reset();
+    }
+  }
+
+  function renderSources() {
+    const sources = [...new Set(data.articles.map((a) => a.source))].sort();
+    chips([null, ...sources].map((name) => [name, name ? shortName(name) : "Alle"]), (v) => v === source, (v) => {
+      source = v;
+      setHash();
+      reset();
+    });
   }
 
   function updateDate() {
@@ -391,17 +720,33 @@
   moreBtn.addEventListener("click", loadMore);
   newBtn.addEventListener("click", () => pending && apply(pending));
   new IntersectionObserver((entries) => {
-    if (entries[0].isIntersecting && shown < list.length) loadMore();
+    if (view === "news" && entries[0].isIntersecting && shown < list.length) loadMore();
   }, { rootMargin: "800px" }).observe(sentinel);
+  document.getElementById("day-prev").addEventListener("click", () => stepDay(-1));
+  document.getElementById("day-next").addEventListener("click", () => stepDay(1));
+  for (const tab of document.querySelectorAll("#tabs button")) {
+    tab.addEventListener("click", () => tab.dataset.view !== view && showView(tab.dataset.view));
+  }
+
+  // The sport data only changes at 06:00 and is cached server side, so asking
+  // again just picks up a new day; re-rendering moves the LIVE badges along
+  function tick() {
+    checkNew();
+    if (view === "sport") {
+      loadSport();
+      renderSport();
+    }
+  }
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkNew();
+    if (!document.hidden) tick();
   });
-  setInterval(checkNew, NEW_CHECK_INTERVAL);
+  setInterval(tick, NEW_CHECK_INTERVAL);
 
   updateDate();
-  statusEl.textContent = "Laster …";
+  showView(view);
+  if (view === "news") statusEl.textContent = "Laster …";
   fetchData().then(apply, () => {
-    statusEl.textContent = "Kunne ikke hente saker.";
+    if (view === "news") statusEl.textContent = "Kunne ikke hente saker.";
   });
 </script>
 </body>
