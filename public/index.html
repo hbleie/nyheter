@@ -275,6 +275,7 @@
     font: 700 11px/1.3 system-ui, sans-serif;
     letter-spacing: 0.06em;
   }
+  .live + time { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
   .fixture h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 700; }
   .fixture .meta { margin: 2px 0 0; }
   .channels { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
@@ -566,8 +567,10 @@
     const finished = isFinished(f, now);
     const live = !finished && now >= start;
     const when = el("div", { className: "kickoff" });
-    if (live) when.append(el("span", { className: "live", textContent: "LIVE" }));
-    else when.append(el("time", { dateTime: new Date(start).toISOString(), textContent: clock(new Date(start)) }));
+    const time = el("time", { dateTime: new Date(start).toISOString(), textContent: clock(new Date(start)) });
+    // A live fixture keeps its start time, below the badge
+    if (live) when.append(el("span", { className: "live", textContent: "LIVE" }), time);
+    else when.append(time);
 
     const meta = [f.sport, f.league, f.info].filter(Boolean).join(" · ");
     const text = el("div", {}, [
